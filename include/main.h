@@ -8,6 +8,7 @@
 #include "image.h"
 
 #include "serial.h"
+#include "ble_band.h"
 #include "touch.h"
 #include "imu.h"
 #include "i2c_scanner.h"

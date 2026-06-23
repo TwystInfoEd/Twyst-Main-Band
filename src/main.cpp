@@ -9,6 +9,7 @@ void setup()
     protocolInit();
     LCDInit();
     initTouch();
+    initBLE();
     
     delay(500);
     scanI2CBus();
@@ -25,6 +26,7 @@ void setup()
 void loop()
 {
     static unsigned long lastReadMs = 0;
+    static unsigned long lastBleSampleMs = 0;
     unsigned long now = millis();
 
     while (Serial.available() > 0) {
@@ -38,10 +40,18 @@ void loop()
         lastReadMs = now;
         IMU::MotionData motion;
         if (IMU::read(motion)) {
-            IMU::printSerial(motion);
+           // IMU::printSerial(motion);
+
+            if (bleIsConnected() && now - lastBleSampleMs >= 200) {
+                lastBleSampleMs = now;
+                bleSendText("imu roll=" + String(motion.roll, 2) +
+                            " pitch=" + String(motion.pitch, 2) +
+                            " yaw=" + String(motion.yaw, 2));
+            }
         }
     }
     
+    bleLoop();
     Touch_Loop();
 
 }
