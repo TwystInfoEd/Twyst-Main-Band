@@ -18,7 +18,8 @@ void sendResponse(const String &text)
     }
 
     s_txCharacteristic->setValue(text.c_str());
-    s_txCharacteristic->notify();
+
+    s_txCharacteristic->notify(reinterpret_cast<const uint8_t *>(text.c_str()), text.length(), true);
     Serial.printf("[BLE] TX: %s\n", text.c_str());
 }
 
@@ -103,7 +104,8 @@ void initBLE()
         BLE_TX_UUID,
         NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ
     );
-    s_txCharacteristic->setValue("Twyst Main Band ready");
+    const char *readyText = "Twyst Main Band ready";
+    s_txCharacteristic->setValue(reinterpret_cast<const uint8_t *>(readyText), strlen(readyText));
 
     service->start();
 
