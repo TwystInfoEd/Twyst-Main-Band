@@ -12,5 +12,6 @@
 #include "touch.h"
 #include "imu.h"
 #include "i2c_scanner.h"
+#include "twyst_mode.h"
 
 #endif

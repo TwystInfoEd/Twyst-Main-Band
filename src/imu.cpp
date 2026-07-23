@@ -33,7 +33,7 @@ uint8_t readRegister(uint8_t reg) {
     Wire.beginTransmission(MPU9250_I2C_ADDR);
     Wire.write(reg);
     Wire.endTransmission(false);
-    Wire.requestFrom(MPU9250_I2C_ADDR, 1);
+    Wire.requestFrom((uint8_t)MPU9250_I2C_ADDR, (uint8_t)1);
     return Wire.read();
 }
 
@@ -48,7 +48,7 @@ int16_t readInt16(uint8_t reg_high) {
     Wire.beginTransmission(MPU9250_I2C_ADDR);
     Wire.write(reg_high);
     Wire.endTransmission(false);
-    Wire.requestFrom(MPU9250_I2C_ADDR, 2);
+    Wire.requestFrom((uint8_t)MPU9250_I2C_ADDR, (uint8_t)2);  // fixed
     int16_t value = ((int16_t)Wire.read() << 8) | Wire.read();
     return value;
 }
