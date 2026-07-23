@@ -9,8 +9,8 @@ void setup()
     protocolInit();
     LCDInit();
     initTouch();
-    initBLE();
-    
+    initBleClient();
+
     delay(500);
     scanI2CBus();
     IMU::begin();
@@ -26,7 +26,6 @@ void setup()
 void loop()
 {
     static unsigned long lastReadMs = 0;
-    static unsigned long lastBleSampleMs = 0;
     unsigned long now = millis();
 
     while (Serial.available() > 0) {
@@ -35,32 +34,23 @@ void loop()
             IMU::recalibrateGyro();
         }
     }
-    
+
     if (now - lastReadMs >= 20) {
         lastReadMs = now;
         IMU::MotionData motion;
         if (IMU::read(motion)) {
-           // IMU::printSerial(motion);
-
-            // "imu2" prefix distinguishes a full-frame dual-band payload from
-            // the old angle-only format, so the secondary band
-            // (and eventually the backend) can tell them apart unambiguously.
-            if (bleIsConnected() && now - lastBleSampleMs >= 75) {
-                lastBleSampleMs = now;
-                bleSendText("imu2 acc_x=" + String(motion.acc_x, 3) +
-                            " acc_y=" + String(motion.acc_y, 3) +
-                            " acc_z=" + String(motion.acc_z, 3) +
-                            " gyro_x=" + String(motion.gyro_x, 3) +
-                            " gyro_y=" + String(motion.gyro_y, 3) +
-                            " gyro_z=" + String(motion.gyro_z, 3) +
-                            " roll=" + String(motion.roll, 2) +
-                            " pitch=" + String(motion.pitch, 2) +
-                            " yaw=" + String(motion.yaw, 2));
-            }
+            Serial.printf(
+                "MAIN imu2 ts=%lu acc_x=%.3f acc_y=%.3f acc_z=%.3f "
+                "gyro_x=%.3f gyro_y=%.3f gyro_z=%.3f "
+                "roll=%.2f pitch=%.2f yaw=%.2f\n",
+                now,
+                motion.acc_x, motion.acc_y, motion.acc_z,
+                motion.gyro_x, motion.gyro_y, motion.gyro_z,
+                motion.roll, motion.pitch, motion.yaw
+            );
         }
     }
-    
-    bleLoop();
-    Touch_Loop();
 
+    bleClientLoop();
+    Touch_Loop();
 }

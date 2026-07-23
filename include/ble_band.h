@@ -1,12 +1,8 @@
-#ifndef TWYST_BLE_BAND_H
-#define TWYST_BLE_BAND_H
+#pragma once
 
 #include <Arduino.h>
-#include <NimBLEDevice.h>
 
-void initBLE();
-void bleLoop();
-bool bleIsConnected();
-bool bleSendText(const String &text);
-
-#endif
+void initBleClient();
+void bleClientLoop();
+bool bleSecondaryBandConnected();
+bool bleSendCommand(const String &command);
