@@ -3,14 +3,17 @@
 UBYTE flag = 0, flgh = 0;
 UWORD x, y, l = 0;
 
+IMU imu;  
+
 namespace {
-TwystMode s_mode = TwystMode::Single;  
+TwystMode s_mode = TwystMode::Single;
 String s_serialBuffer;
 
 void handleSerialLine(const String &line)
 {
     if (line.equalsIgnoreCase("c")) {
-        IMU::recalibrateGyro();
+        Serial.println("Recalibrating IMU. Keep the device still...");
+        imu.calibrateAccelGyro();
         return;
     }
 
@@ -61,12 +64,28 @@ void setup()
     protocolInit();
     LCDInit();
     initTouch();
+
+    // keep UWB module deselected 
+    pinMode(PIN_UWB_CS, OUTPUT);
+    digitalWrite(PIN_UWB_CS, HIGH);
+
     initBleClient();
 
     delay(500);
     scanI2CBus();
-    IMU::begin();
-    Serial.println("Type 'c' to recalibrate gyro, or 'MODE single'/'MODE dual' to switch modes.");
+
+    if (!imu.init()) {
+        Serial.println("[MAIN] IMU init FAILED — check wiring/config blob.");
+    } else {
+        Serial.println("Keep the device still for calibration...");
+        delay(1000);
+        imu.calibrateAccelGyro();
+        Serial.println("Wave in a figure-eight for magnetometer calibration...");
+        imu.calibrateMag();
+        Serial.println("Calibration done.");
+    }
+
+    Serial.println("Type 'c' to recalibrate, or 'MODE single'/'MODE dual' to switch modes.");
 
     Paint_NewImage(LCD_WIDTH, LCD_HEIGHT, 0, BLACK);
     Paint_Clear(WHITE);
@@ -79,22 +98,30 @@ void loop()
 {
     pollSerialCommands();
 
-    static unsigned long lastReadMs = 0;
-    unsigned long now = millis();
+    static uint32_t lastUpdateUs = micros();
+    uint32_t nowUs = micros();
+    float dt = (nowUs - lastUpdateUs) / 1000000.0f;
+    lastUpdateUs = nowUs;
 
-    if (now - lastReadMs >= 20) {
-        lastReadMs = now;
-        IMU::MotionData motion;
-        if (IMU::read(motion)) {
-            if (getTwystMode() == TwystMode::Dual) {
-                Serial.printf(
-                    "MAIN imu2 acc_x=%.3f acc_y=%.3f acc_z=%.3f "
-                    "gyro_x=%.3f gyro_y=%.3f gyro_z=%.3f "
-                    "roll=%.2f pitch=%.2f yaw=%.2f\n",
-                    motion.acc_x, motion.acc_y, motion.acc_z,
-                    motion.gyro_x, motion.gyro_y, motion.gyro_z,
-                    motion.roll, motion.pitch, motion.yaw);
-            }
+    // guard against oversized dt from any stall 
+    if (dt > 0.05f || dt <= 0.0f) dt = 0.02f;
+
+    imu.update(dt);
+
+    static unsigned long lastPrintMs = 0;
+    unsigned long nowMs = millis();
+    if (nowMs - lastPrintMs >= 20) {
+        lastPrintMs = nowMs;
+
+        if (getTwystMode() == TwystMode::Dual) {
+            const IMUSensorData &d = imu.getData();
+            Serial.printf(
+                "MAIN imu2 acc_x=%.3f acc_y=%.3f acc_z=%.3f "
+                "gyro_x=%.3f gyro_y=%.3f gyro_z=%.3f "
+                "roll=%.2f pitch=%.2f yaw=%.2f\n",
+                d.ax, d.ay, d.az,
+                d.gx, d.gy, d.gz,
+                imu.getRoll(), imu.getPitch(), imu.getYaw());
         }
     }
 

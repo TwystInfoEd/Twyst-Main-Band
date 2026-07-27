@@ -10,8 +10,9 @@
 #include "serial.h"
 #include "ble_band.h"
 #include "touch.h"
-#include "imu.h"
+// #include "imu.h"
 #include "i2c_scanner.h"
 #include "twyst_mode.h"
+#include "bmi270.h"
 
 #endif
